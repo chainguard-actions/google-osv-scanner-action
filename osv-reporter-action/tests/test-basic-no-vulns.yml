@@ -1,0 +1,36 @@
+name: Test basic report with no vulnerabilities
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Clean previous output
+        run: rm -f "$GITHUB_WORKSPACE/basic-results.sarif"
+      - id: action
+        uses: .
+        with:
+          scan-args: |-
+            --output=basic-results.sarif
+            --new=tests/fixtures/empty-results.json
+            --gh-annotations=false
+            --fail-on-vuln=true
+      - name: Assert SARIF output written
+        run: |
+          f="$GITHUB_WORKSPACE/basic-results.sarif"
+          if [ ! -s "$f" ]; then
+            echo "FAIL: SARIF file not created"
+            ls -la "$GITHUB_WORKSPACE"
+            exit 1
+          fi
+          cat "$f"
+          if ! grep -q '"runs"' "$f"; then
+            echo "FAIL: output does not look like SARIF"
+            exit 1
+          fi
+          if grep -q 'GO-2021-0113' "$f"; then
+            echo "FAIL: unexpected vulnerability in report"
+            exit 1
+          fi
+          echo "PASS"

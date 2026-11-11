@@ -1,0 +1,34 @@
+name: Test clean npm lockfile passes
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Clean previous output
+        run: rm -f "$GITHUB_WORKSPACE/osv-clean-results.json"
+      - id: action
+        uses: .
+        with:
+          scan-args: |-
+            --format=json
+            --output=osv-clean-results.json
+            --lockfile=tests/fixtures/clean/package-lock.json
+      - name: Assert no vulnerabilities reported
+        run: |
+          F="$GITHUB_WORKSPACE/osv-clean-results.json"
+          if [ ! -f "$F" ]; then
+            echo "FAIL: output file $F not created"
+            exit 1
+          fi
+          cat "$F"; echo
+          if grep -q 'GHSA-' "$F"; then
+            echo "FAIL: unexpected advisory reported"
+            exit 1
+          fi
+          if ! grep -q '"results"' "$F"; then
+            echo "FAIL: JSON output missing results key"
+            exit 1
+          fi
+          echo "PASS"

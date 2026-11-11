@@ -1,0 +1,50 @@
+name: Test reporter produces SARIF
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Clean previous results
+        run: rm -f "$GITHUB_WORKSPACE/rep-results.json" "$GITHUB_WORKSPACE/rep-results.sarif"
+      - id: scan
+        uses: ./osv-scanner-action
+        continue-on-error: true
+        with:
+          scan-args: |-
+            --output=rep-results.json
+            --format=json
+            ./tests/fixtures/vulnerable
+      - name: Assert scan produced results
+        run: |
+          if [ ! -s "$GITHUB_WORKSPACE/rep-results.json" ]; then
+            echo "FAIL: scan did not produce results"
+            exit 1
+          fi
+          echo "PASS"
+      - id: report
+        uses: ./osv-reporter-action
+        with:
+          scan-args: |-
+            --output=rep-results.sarif
+            --new=rep-results.json
+            --gh-annotations=false
+            --fail-on-vuln=false
+      - name: Assert SARIF output
+        run: |
+          F="$GITHUB_WORKSPACE/rep-results.sarif"
+          if [ ! -s "$F" ]; then
+            echo "FAIL: SARIF file not written"
+            exit 1
+          fi
+          head -c 2000 "$F"; echo
+          if ! grep -q '"runs"' "$F" || ! grep -q '"version"' "$F"; then
+            echo "FAIL: output does not look like SARIF"
+            exit 1
+          fi
+          if ! grep -qi 'django' "$F"; then
+            echo "FAIL: SARIF does not mention the vulnerable package"
+            exit 1
+          fi
+          echo "PASS"

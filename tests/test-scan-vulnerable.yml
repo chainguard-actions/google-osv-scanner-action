@@ -1,0 +1,48 @@
+name: Test scanner finds vulnerabilities
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Clean previous results
+        run: rm -f "$GITHUB_WORKSPACE/vuln-results.json"
+      # The repository-root action.yml is metadata only (no runs:); the runnable
+      # scanner action lives in ./osv-scanner-action.
+      - id: scan
+        uses: ./osv-scanner-action
+        continue-on-error: true
+        with:
+          scan-args: |-
+            --output=vuln-results.json
+            --format=json
+            ./tests/fixtures/vulnerable
+      - name: Assert scanner reported vulnerabilities
+        env:
+          OUTCOME: ${{ steps.scan.outcome }}
+        run: |
+          echo "outcome: $OUTCOME"
+          F="$GITHUB_WORKSPACE/vuln-results.json"
+          if [ ! -s "$F" ]; then
+            echo "FAIL: results file not written"
+            exit 1
+          fi
+          head -c 2000 "$F"; echo
+          if [ "$OUTCOME" != "failure" ]; then
+            echo "FAIL: expected scanner to exit non-zero when vulnerabilities are found"
+            exit 1
+          fi
+          if ! grep -qi '"django"' "$F"; then
+            echo "FAIL: django package not in results"
+            exit 1
+          fi
+          if ! grep -q '"vulnerabilities"' "$F"; then
+            echo "FAIL: no vulnerabilities key in results"
+            exit 1
+          fi
+          if ! grep -qE '"id": *"(PYSEC|GHSA)-' "$F"; then
+            echo "FAIL: no vulnerability IDs in results"
+            exit 1
+          fi
+          echo "PASS"
