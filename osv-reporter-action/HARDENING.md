@@ -4,7 +4,7 @@
 
 > This file was generated automatically by the hardening agent.
 
-**Policy SHA:** `d636be7e43ef829af6e853da6b3c7566db9f72fe`
+**Policy SHA:** `374911c4be584df24e6da57af2d990570ef0f859`
 
 **Test Policy SHA:** `843adf9e4b8f85d0c08b27b9d0b09dd094b54702`
 
@@ -16,7 +16,7 @@ Action **google--osv-scanner-action--osv-reporter-action/v2.7.0** was hardened a
 
 ### unpinned-uses (severity: high)
 
-The Docker action image reference uses a mutable version tag instead of an immutable SHA digest. `image: "docker://ghcr.io/google/osv-scanner-action:v2.7.0"` should be pinned to a full SHA256 digest (e.g. `image: "docker://ghcr.io/google/osv-scanner-action@sha256:<64-hex-char-digest> # v2.7.0"`) to prevent supply-chain attacks where the tag is silently moved to a different image.
+The Docker action points runs.image at a mutable tag instead of a SHA digest: `image: "docker://ghcr.io/google/osv-scanner-action:v2.7.0"`. Pin it by digest, e.g. ghcr.io/google/osv-scanner-action@sha256:<digest> # v2.7.0.
 
 Locations:
 
@@ -30,5 +30,5 @@ Locations:
 
 **Notes:**
 
-Pinned the Docker container image in action.yml from the mutable tag `docker://ghcr.io/google/osv-scanner-action:v2.7.0` to the immutable digest `docker://ghcr.io/google/osv-scanner-action:v2.7.0@sha256:d54770fe0b09493894e76a02aaed9f51a0513fa57c5186452a755d257b0068a6`. The `docker://` scheme and inline tag are preserved as required.
+Pinned runs.image to docker://ghcr.io/google/osv-scanner-action:v2.7.0@sha256:d54770fe0b09493894e76a02aaed9f51a0513fa57c5186452a755d257b0068a6, keeping the docker:// scheme and the tag inline. Docker args left unchanged.
 
